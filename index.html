@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云端有亩田 - 土壤湿度监测</title>
+    <!-- 改成本地文件 -->
+    <script src="./echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: #f5f7fa;
+            padding: 16px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        .header { 
+            background: linear-gradient(135deg, #07c160 0%, #05a050 100%);
+            color: white; 
+            padding: 24px 20px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+        .header h1 { font-size: 22px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .header .subtitle { opacity: 0.9; font-size: 14px; }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+        }
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            background: #07c160;
+            border-radius: 50%;
+            display: inline-block;
+            animation: blink 2s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .value-box {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 16px;
+        }
+        .big-value { 
+            font-size: 56px; 
+            color: #07c160; 
+            font-weight: bold;
+            line-height: 1;
+        }
+        .unit { 
+            font-size: 20px; 
+            color: #999; 
+            margin-left: 4px;
+        }
+        
+        #chart { 
+            width: 100%; 
+            height: 200px;
+            margin-top: 10px;
+        }
+        
+        .buttons { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 12px; 
+        }
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-green { 
+            background: #07c160; 
+            color: white; 
+        }
+        .btn-gray { 
+            background: #f5f5f5; 
+            color: #333; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌱 A区-有机蔬菜田</h1>
+            <div class="subtitle">设备：A03号田土壤湿度传感器-01</div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                土壤湿度监测
+                <span class="online-dot"></span>
+                <span style="color: #07c160; font-size: 14px;">实时</span>
+            </div>
+            <div class="value-box">
+                <span class="big-value" id="humidity">45</span>
+                <span class="unit">%</span>
+            </div>
+            <div id="chart"></div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">远程操作</div>
+            <div class="buttons">
+                <button class="btn btn-green" onclick="water()">💧 一键浇水</button>
+                <button class="btn btn-gray" onclick="light()">☀️ 开启补光</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 检查 ECharts 是否加载成功
+        if (typeof echarts === 'undefined') {
+            alert('ECharts 加载失败！请确认 echarts.min.js 文件在同一文件夹');
+        }
+        
+        const chartDom = document.getElementById('chart');
+        const chart = echarts.init(chartDom);
+        
+        const data = [];
+        let baseValue = 45;
+        for (let i = 0; i < 50; i++) {
+            baseValue += (Math.random() - 0.5) * 4;
+            baseValue = Math.max(30, Math.min(60, baseValue));
+            data.push({
+                time: new Date(Date.now() - (50 - i) * 60000),
+                value: baseValue.toFixed(1)
+            });
+        }
+        
+        const option = {
+            grid: { 
+                top: 20, 
+                right: 10, 
+                bottom: 20, 
+                left: 40 
+            },
+            xAxis: {
+                type: 'time',
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { 
+                    formatter: '{HH}:{mm}',
+                    color: '#999',
+                    fontSize: 11
+                }
+            },
+            yAxis: {
+                type: 'value',
+                min: 0,
+                max: 100,
+                axisLine: { show: false },
+                splitLine: { 
+                    lineStyle: { color: '#f0f0f0' } 
+                },
+                axisLabel: { 
+                    color: '#999',
+                    fontSize: 11
+                }
+            },
+            series: [{
+                data: data.map(d => [d.time, d.value]),
+                type: 'line',
+                smooth: true,
+                symbol: 'none',
+                lineStyle: { 
+                    color: '#07c160', 
+                    width: 3 
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(7, 193, 96, 0.4)' },
+                        { offset: 1, color: 'rgba(7, 193, 96, 0.05)' }
+                    ])
+                }
+            }]
+        };
+        
+        chart.setOption(option);
+        
+        setInterval(() => {
+            const lastValue = parseFloat(data[data.length - 1].value);
+            let newValue = lastValue + (Math.random() - 0.5) * 5;
+            newValue = Math.max(30, Math.min(60, newValue));
+            
+            data.shift();
+            data.push({ 
+                time: new Date(), 
+                value: newValue.toFixed(1) 
+            });
+            
+            document.getElementById('humidity').textContent = newValue.toFixed(0);
+            
+            chart.setOption({
+                series: [{
+                    data: data.map(d => [d.time, d.value])
+                }]
+            });
+        }, 3000);
+        
+        function water() {
+            alert('💧 浇水指令已发送！\n预计30秒后土壤湿度将上升');
+        }
+        function light() {
+            alert('☀️ 补光功能开发中...');
+        }
+        
+        window.addEventListener('resize', () => {
+            chart.resize();
+        });
+    </script>
+</body>
+</html>
